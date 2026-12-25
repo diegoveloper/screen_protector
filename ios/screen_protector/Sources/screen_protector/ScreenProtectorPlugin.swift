@@ -121,6 +121,7 @@ private extension ScreenProtectorPlugin {
         case .preventScreenshotOn:
             isPreventScreenshotEnabled = true
             updateWindowIfNeeded()
+            pinRootViewToContainer()
             protectKit.enabledPreventScreenshot()
             result(true)
             break
@@ -168,6 +169,23 @@ private extension ScreenProtectorPlugin {
         }
     }
     
+    // ScreenPreventerKit copies the constraints between the root view and its superview. The ones UIKit
+    // generates from the autoresizing mask use private attributes, so copying them throws
+    // "Unknown layout attribute". Pinning the edges leaves only constraints that can be copied.
+    func pinRootViewToContainer() {
+        guard let rootView = protectKit.window?.rootViewController?.viewIfLoaded,
+              rootView.translatesAutoresizingMaskIntoConstraints,
+              let container = rootView.superview else { return }
+
+        rootView.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([
+            rootView.topAnchor.constraint(equalTo: container.topAnchor),
+            rootView.bottomAnchor.constraint(equalTo: container.bottomAnchor),
+            rootView.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+            rootView.trailingAnchor.constraint(equalTo: container.trailingAnchor)
+        ])
+    }
+
     func updateWindowIfNeeded() {
         if let window = Self.keyWindow() {
             protectKit.window = window
